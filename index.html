@@ -11,6 +11,7 @@
     <!-- Plugins -->
     <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-datalabels@2.2.0"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.4.1/papaparse.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
     <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@300;400;500;600&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
 
@@ -208,6 +209,71 @@
                     <table class="table-pivot w-full divide-y divide-gray-200 border-collapse bg-white">
                         <thead id="table-head-main-status"></thead>
                         <tbody id="table-body-main-status" class="bg-white"></tbody>
+                    </table>
+                </div>
+            </section>
+
+            <!-- ตัวกรองช่วงวันที่ Posting Date (ใช้กับ 2 ตารางด้านล่างเท่านั้น) -->
+            <section class="card mb-4">
+                <h3 class="text-lg font-semibold text-slate-700 mb-1"><i class="fa-solid fa-calendar-days text-indigo-500 mr-2"></i>ช่วงวันที่ Posting Date (ใช้กับ 2 ตารางด้านล่าง)</h3>
+                <p class="text-xs text-gray-500 mb-4">เลือกวันที่เริ่มต้นและสิ้นสุด แล้วเลือกโหมด "แสดงเฉพาะช่วงที่เลือก" หรือ "ตัดช่วงที่เลือกออก" หรือกดปุ่ม "2 ปี ±" / "1 ปี ±" เพื่อคำนวณอีกฝั่งให้ทันที (ถ้ากรอกวันที่สิ้นสุด จะย้อนหลังไปหาวันที่เริ่มต้น ถ้ากรอกวันที่เริ่มต้น จะนับไปข้างหน้าหาวันที่สิ้นสุด)</p>
+                <div class="flex flex-col lg:flex-row lg:items-end gap-4">
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 flex-1">
+                        <div><label class="block text-sm font-medium text-slate-600 mb-1">วันที่เริ่มต้น</label><input type="date" id="posting-date-start" onchange="onPostingDateChange('start')" class="w-full border border-slate-300 rounded-lg p-2 text-sm focus:ring-2 focus:ring-blue-200 focus:border-blue-400 transition-all"></div>
+                        <div><label class="block text-sm font-medium text-slate-600 mb-1">วันที่สิ้นสุด</label><input type="date" id="posting-date-end" onchange="onPostingDateChange('end')" class="w-full border border-slate-300 rounded-lg p-2 text-sm focus:ring-2 focus:ring-blue-200 focus:border-blue-400 transition-all"></div>
+                    </div>
+                    <div class="flex flex-wrap items-center gap-2">
+                        <button onclick="setPostingRangeYears(2)" title="คำนวณอีกฝั่งให้ห่างกัน 2 ปี" class="bg-indigo-50 text-indigo-700 hover:bg-indigo-100 border border-indigo-200 px-4 py-2 rounded-lg text-sm font-semibold transition-colors">2 ปี ±</button>
+                        <button onclick="setPostingRangeYears(1)" title="คำนวณอีกฝั่งให้ห่างกัน 1 ปี" class="bg-indigo-50 text-indigo-700 hover:bg-indigo-100 border border-indigo-200 px-4 py-2 rounded-lg text-sm font-semibold transition-colors">1 ปี ±</button>
+                        <button onclick="clearPostingRange()" class="text-sm text-red-500 hover:text-red-700 font-medium hover:underline px-2"><i class="fa-solid fa-rotate-right mr-1"></i>ล้างช่วงวันที่</button>
+                    </div>
+                </div>
+                <div class="mt-4 flex flex-wrap items-center gap-3">
+                    <span class="text-sm font-medium text-slate-600">โหมดการใช้ช่วงวันที่:</span>
+                    <div class="inline-flex rounded-lg border border-slate-300 overflow-hidden">
+                        <label class="cursor-pointer">
+                            <input type="radio" name="posting-range-mode" value="include" checked onchange="onPostingModeChange()" class="sr-only peer">
+                            <span class="block px-4 py-2 text-sm font-semibold text-slate-600 bg-white hover:bg-slate-50 peer-checked:bg-indigo-600 peer-checked:text-white transition-colors"><i class="fa-solid fa-filter mr-1"></i>แสดงเฉพาะช่วงที่เลือก</span>
+                        </label>
+                        <label class="cursor-pointer border-l border-slate-300">
+                            <input type="radio" name="posting-range-mode" value="exclude" onchange="onPostingModeChange()" class="sr-only peer">
+                            <span class="block px-4 py-2 text-sm font-semibold text-slate-600 bg-white hover:bg-slate-50 peer-checked:bg-rose-600 peer-checked:text-white transition-colors"><i class="fa-solid fa-filter-circle-xmark mr-1"></i>ตัดช่วงที่เลือกออก</span>
+                        </label>
+                    </div>
+                </div>
+                <p id="posting-range-summary" class="text-xs text-gray-500 mt-3">แสดงข้อมูลทุกช่วงวันที่</p>
+            </section>
+
+            <!-- ตาราง: สิทธิ x ปี (Posting Date) -->
+            <section class="card mb-8">
+                <div class="mb-4 flex flex-col md:flex-row md:items-start md:justify-between gap-3">
+                    <div>
+                        <h3 class="text-lg font-semibold text-slate-700">ยอดลูกหนี้แยกตามสิทธิ และปีที่บันทึกบัญชี (Posting Date)</h3>
+                        <p class="text-xs text-gray-500 mt-1">แต่ละปี (พ.ศ. จาก Posting Date) แสดง 2 คอลัมน์ติดกัน คือจำนวนรายการ แล้วตามด้วยยอดเงิน ตอบสนองต่อตัวกรองด้านบน</p>
+                    </div>
+                    <button onclick="exportPostingPivot('privilege')" class="shrink-0 bg-green-600 hover:bg-green-700 text-white px-4 py-2 rounded-lg text-sm font-semibold transition-colors flex items-center shadow-sm"><i class="fa-solid fa-file-excel mr-2"></i> ดาวน์โหลด Excel</button>
+                </div>
+                <div class="overflow-x-auto table-container max-h-[600px] p-2">
+                    <table class="table-pivot w-full divide-y divide-gray-200 border-collapse bg-white">
+                        <thead id="table-head-posting-privilege"></thead>
+                        <tbody id="table-body-posting-privilege" class="bg-white"></tbody>
+                    </table>
+                </div>
+            </section>
+
+            <!-- ตาราง: Status code x ปี (Posting Date) -->
+            <section class="card mb-8">
+                <div class="mb-4 flex flex-col md:flex-row md:items-start md:justify-between gap-3">
+                    <div>
+                        <h3 class="text-lg font-semibold text-slate-700">ยอดลูกหนี้แยกตาม Code สถานะ/Error และปีที่บันทึกบัญชี (Posting Date)</h3>
+                        <p class="text-xs text-gray-500 mt-1">แต่ละ Status Name (เช่น A01, Z03, ERR) แสดงรายแถว แต่ละปี (พ.ศ. จาก Posting Date) มี 2 คอลัมน์ติดกัน คือจำนวนรายการ แล้วตามด้วยยอดเงิน ตอบสนองต่อตัวกรองด้านบน</p>
+                    </div>
+                    <button onclick="exportPostingPivot('status')" class="shrink-0 bg-green-600 hover:bg-green-700 text-white px-4 py-2 rounded-lg text-sm font-semibold transition-colors flex items-center shadow-sm"><i class="fa-solid fa-file-excel mr-2"></i> ดาวน์โหลด Excel</button>
+                </div>
+                <div class="overflow-x-auto table-container max-h-[600px] p-2">
+                    <table class="table-pivot w-full divide-y divide-gray-200 border-collapse bg-white">
+                        <thead id="table-head-posting-status"></thead>
+                        <tbody id="table-body-posting-status" class="bg-white"></tbody>
                     </table>
                 </div>
             </section>
@@ -427,8 +493,8 @@
                 let status = s[Math.floor(Math.random()*s.length)];
                 if (status === 'Pending' && year === '2567') status = 'A01 : รายได้เข้าไม่ครบ'; 
                 
-                d.push({ 
-                    fiscalYear: year, patientType: t[i%2], privilege: p[i%5], 
+                d.push({
+                    postingYear: year, postingDate: (parseInt(year, 10) - 543) + '-06-15', fiscalYear: year, patientType: t[i%2], privilege: p[i%5], 
                     statusGroup: status === 'Pending' ? 'ค้างชำระ (Pending)' : 'ปิดบัญชีแล้ว', 
                     statusName: status, remark: remarks[Math.floor(Math.random() * remarks.length)], 
                     amount: Math.floor(Math.random()*50000) + 1000, count: 1
@@ -727,7 +793,24 @@
         }
 
         function processCSVData(rawData) {
-            const keys = { fy: ['FYDDate','ปีงบประมาณ','Year'], pt: ['Ref.key 1','ประเภทผู้ป่วย'], pv: ['Ref.key 2','สิทธิ'], sg: ['Status Name Group'], sn: ['Status Name'], rm: ['Remark'], amt: ['Amount','จำนวนเงิน'], cnt: ['count','Count'] };
+            const parsePostingYear = (v) => {
+                if (!v || v === '-') return '-';
+                const m = String(v).match(/(19|20)\d{2}/);
+                if (!m) return '-';
+                const num = parseInt(m[0], 10);
+                return (num > 1900 && num < 2400) ? String(num + 543) : String(num);
+            };
+            const parsePostingDate = (v) => {
+                if (!v || v === '-') return '';
+                const str = String(v).trim();
+                let y, m, d, mt;
+                if ((mt = str.match(/^(\d{1,2})[./-](\d{1,2})[./-](\d{4})/))) { d = mt[1]; m = mt[2]; y = mt[3]; }
+                else if ((mt = str.match(/^(\d{4})[./-](\d{1,2})[./-](\d{1,2})/))) { y = mt[1]; m = mt[2]; d = mt[3]; }
+                else return '';
+                y = parseInt(y, 10); if (y > 2400) y -= 543;
+                return `${y}-${String(m).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+            };
+            const keys = { pd: ['Posting Date'], fy: ['FYDDate','ปีงบประมาณ','Year'], pt: ['Ref.key 1','ประเภทผู้ป่วย'], pv: ['Ref.key 2','สิทธิ'], sg: ['Status Name Group'], sn: ['Status Name'], rm: ['Remark'], amt: ['Amount','จำนวนเงิน'], cnt: ['count','Count'] };
             const getVal = (r, kList) => { for(let k of kList) if(r[k]!==undefined) return r[k]; return '-'; };
             const parseYearToBE = (v) => { 
                 if(!v || v==='-') return '-'; 
@@ -737,6 +820,7 @@
             };
             
             let processed = rawData.map(r => ({
+                postingYear: parsePostingYear(getVal(r, keys.pd)), postingDate: parsePostingDate(getVal(r, keys.pd)),
                 fiscalYear: parseYearToBE(getVal(r, keys.fy)), patientType: getVal(r, keys.pt), privilege: getVal(r, keys.pv),
                 statusGroup: getVal(r, keys.sg), statusName: getVal(r, keys.sn), remark: getVal(r, keys.rm),
                 amount: parseFloat(String(getVal(r, keys.amt)).replace(/,/g,''))||0, count: parseFloat(String(getVal(r, keys.cnt)).replace(/,/g,''))||1
@@ -783,6 +867,7 @@
 
             try { renderPivotTable(); } catch (e) { console.error("Error PivotTable:", e); }
             try { renderMainStatusTable(); } catch (e) { console.error("Error MainStatusTable:", e); }
+            try { renderPostingYearTables(); } catch (e) { console.error("Error PostingYearTables:", e); }
         }
 
         // =========================================================================
@@ -1068,6 +1153,181 @@
             const trTotal = document.createElement('tr'); trTotal.className = 'row-total';
             trTotal.innerHTML = `<td class="px-4 py-2 border text-center">รวมทั้งสิ้น</td><td class="px-4 py-2 border text-right">${formatNumber(grandTotals['2569'])}</td><td class="px-4 py-2 border text-right">${formatNumber(grandTotals['2568'])}</td><td class="px-4 py-2 border text-right">${formatNumber(grandTotals['Pre'])}</td><td class="px-4 py-2 border text-right bg-blue-100 text-blue-900">${formatNumber(grandTotals['Total'])}</td>`;
             tbody.appendChild(trTotal);
+        }
+
+        // =========================================================================
+        // 📌 ตาราง Pivot: แถว (สิทธิ / Status Name) x คอลัมน์ (ปี พ.ศ. จาก Posting Date)
+        //    แต่ละรายการมี 2 แถวคู่: ยอดเงิน และ จำนวนรายการ  + ปุ่มส่งออก Excel
+        // =========================================================================
+        const PRIVILEGE_NAMES = {
+            'AOL': 'ผู้ประสบภัยจากรถ(พ.ร.บ)', 'AR': 'ผ่อนชำระ', 'BOT': 'พนักงาน ธ.แห่งประเทศไทย',
+            'EMU1': 'พนักงานมหาวิทยาลัยมหิดลประเภท1', 'EMU2': 'พนักงานมหาวิทยาลัยมหิดลประเภท2',
+            'GGO': 'กรมบัญชีกลาง', 'INHSI': 'ประกันสุขภาพ ร.พ.รามาธิบดี', 'ISSI': 'ประกันสังคม ร.พ.รามาธิบดี',
+            'LGO': 'องค์การปกครองส่วนท้องถิ่น(อปท.)', 'N/A': 'ผู้ป่วยที่ไม่ทราบสิทธิ',
+            'ONHSI': 'ประกันสุขภาพ ร.พ.อื่น', 'OSSI': 'ประกันสังคม ร.พ.อื่น', 'PAY': 'เรียกเก็บเงินจากผู้ป่วย',
+            'PRI': 'เอกชน', 'PUB': 'พนักงานหน่วยงานของรัฐ', 'SCG': 'พนักงานบริษัทปูนซิเมนต์',
+            'SEP': 'รัฐวิสาหกิจ', 'SMU': 'นักศึกษา ม.มหิดล', 'UNK': 'เงินสด'
+        };
+        const postingPivotStore = {}; // เก็บผลล่าสุดของแต่ละตาราง ไว้ให้ปุ่ม Excel ใช้
+
+        function buildPostingPivot(data, rowKey) {
+            const rows = {}; const colTotals = {}; const colCounts = {}; const yearSet = new Set();
+            data.forEach(item => {
+                const y = item.postingYear;
+                if (!y || y === '-') return; // ข้ามแถวที่ไม่มี Posting Date (เช่น แถวว่าง)
+                const r = String(item[rowKey] || 'ไม่ระบุ');
+                const amt = item.amount || 0, cnt = item.count || 0;
+                yearSet.add(y);
+                if (!rows[r]) rows[r] = { byYear: {}, cntByYear: {}, total: 0, cntTotal: 0 };
+                rows[r].byYear[y] = (rows[r].byYear[y] || 0) + amt;
+                rows[r].cntByYear[y] = (rows[r].cntByYear[y] || 0) + cnt;
+                rows[r].total += amt; rows[r].cntTotal += cnt;
+                colTotals[y] = (colTotals[y] || 0) + amt;
+                colCounts[y] = (colCounts[y] || 0) + cnt;
+            });
+            const years = [...yearSet].sort(); // เก่า -> ใหม่
+            const sortedRows = Object.entries(rows).sort((a, b) => Math.abs(b[1].total) - Math.abs(a[1].total));
+            const grand = years.reduce((s, y) => s + (colTotals[y] || 0), 0);
+            const grandCnt = years.reduce((s, y) => s + (colCounts[y] || 0), 0);
+            return { years, rows: sortedRows, colTotals, colCounts, grand, grandCnt };
+        }
+
+        function renderPostingPivot(storeKey, theadId, tbodyId, data, rowKey, rowLabel, labelFn) {
+            const thead = document.getElementById(theadId), tbody = document.getElementById(tbodyId);
+            if (!thead || !tbody) return;
+            const p = buildPostingPivot(data, rowKey);
+            postingPivotStore[storeKey] = { pivot: p, rowLabel, labelFn };
+            // แต่ละปีวางข้างกัน 2 คอลัมน์: จำนวนรายการ แล้วตามด้วยยอดเงิน
+            const cntCell = (v, extra = '') => `<td class="px-3 py-2 border text-right text-sm text-slate-600 ${extra}">${v !== 0 ? formatNumber(v) : '-'}</td>`;
+            const amtCell = (v, extra = '') => `<td class="px-3 py-2 border text-right text-sm ${v < 0 ? 'text-red-600' : ''} ${extra}">${v !== 0 ? formatNumber(v) : '-'}</td>`;
+            if (p.years.length === 0) {
+                thead.innerHTML = `<tr><th class="px-4 py-2 bg-slate-100 border text-left">${rowLabel}</th><th class="px-4 py-2 bg-slate-100 border text-right">รวมทั้งหมด</th></tr>`;
+                tbody.innerHTML = '<tr><td colspan="2" class="px-4 py-8 border text-center text-gray-400">ยังไม่มีข้อมูลสำหรับแสดงผล</td></tr>';
+                return;
+            }
+            const sep = 'border-l-2 border-l-slate-300';
+            thead.innerHTML = `<tr><th rowspan="2" class="px-4 py-2 bg-slate-100 border text-left align-middle w-1/4">${rowLabel}</th>` +
+                p.years.map(y => `<th colspan="2" class="px-3 py-2 bg-slate-100 border text-center ${sep}">${y}</th>`).join('') +
+                `<th colspan="2" class="px-3 py-2 bg-slate-200 border text-center ${sep}">รวมทั้งหมด</th></tr>` +
+                `<tr>` + p.years.map(() => `<th class="px-3 py-1 bg-slate-50 border text-right text-xs ${sep}">จำนวนรายการ</th><th class="px-3 py-1 bg-slate-50 border text-right text-xs">ยอดเงิน (บาท)</th>`).join('') +
+                `<th class="px-3 py-1 bg-slate-100 border text-right text-xs ${sep}">จำนวนรายการ</th><th class="px-3 py-1 bg-slate-100 border text-right text-xs">ยอดเงิน (บาท)</th></tr>`;
+            let html = '';
+            p.rows.forEach(([name, r]) => {
+                const label = labelFn ? labelFn(name) : name;
+                html += `<tr class="hover:bg-gray-50"><td class="px-4 py-2 border text-sm font-medium text-gray-700">${label}</td>` +
+                    p.years.map(y => cntCell(r.cntByYear[y] || 0, sep) + amtCell(r.byYear[y] || 0)).join('') +
+                    cntCell(r.cntTotal, `${sep} font-semibold bg-blue-50`) + amtCell(r.total, 'font-semibold bg-blue-50 text-blue-900') + `</tr>`;
+            });
+            html += `<tr class="row-total"><td class="px-4 py-2 border text-center">รวมทั้งสิ้น</td>` +
+                p.years.map(y => `<td class="px-3 py-2 border text-right ${sep}">${formatNumber(p.colCounts[y] || 0)}</td><td class="px-3 py-2 border text-right">${formatNumber(p.colTotals[y] || 0)}</td>`).join('') +
+                `<td class="px-3 py-2 border text-right bg-blue-100 text-blue-900 ${sep}">${formatNumber(p.grandCnt)}</td><td class="px-3 py-2 border text-right bg-blue-100 text-blue-900">${formatNumber(p.grand)}</td></tr>`;
+            tbody.innerHTML = html;
+        }
+
+        // --- ตัวกรองช่วงวันที่ Posting Date (เฉพาะ 2 ตาราง Pivot) ---
+        let postingRangeAnchor = null; // ช่องที่ผู้ใช้แก้ล่าสุด: 'start' | 'end'
+
+        function isoToDisplay(iso) { return iso ? iso.split('-').reverse().join('.') : ''; } // 2026-11-20 -> 20.11.2026
+        function addYearsISO(iso, n) {
+            const [y, m, d] = iso.split('-').map(Number);
+            const last = new Date(Date.UTC(y + n, m, 0)).getUTCDate(); // วันสุดท้ายของเดือนนั้นในปีเป้าหมาย (กัน 29 ก.พ.)
+            return new Date(Date.UTC(y + n, m - 1, Math.min(d, last))).toISOString().slice(0, 10);
+        }
+        function getPostingRange() {
+            const s = document.getElementById('posting-date-start'), e = document.getElementById('posting-date-end');
+            return { s: s ? s.value : '', e: e ? e.value : '' };
+        }
+        function getPostingMode() {
+            const el = document.querySelector('input[name="posting-range-mode"]:checked');
+            return el ? el.value : 'include'; // 'include' = แสดงเฉพาะช่วงที่เลือก, 'exclude' = ตัดช่วงที่เลือกออก
+        }
+        function onPostingModeChange() { renderPostingYearTables(); }
+        function onPostingDateChange(which) { postingRangeAnchor = which; renderPostingYearTables(); }
+        function setPostingRangeYears(n) {
+            const sEl = document.getElementById('posting-date-start'), eEl = document.getElementById('posting-date-end');
+            const { s, e } = getPostingRange();
+            if (!s && !e) { showNotification('กรุณาเลือกวันที่สิ้นสุดหรือวันที่เริ่มต้นอย่างใดอย่างหนึ่งก่อน แล้วกดปุ่มอีกครั้ง', 'warning'); return; }
+            const anchor = (s && e) ? (postingRangeAnchor || 'end') : (e ? 'end' : 'start');
+            if (anchor === 'end') { sEl.value = addYearsISO(e, -n); } else { eEl.value = addYearsISO(s, n); }
+            postingRangeAnchor = anchor;
+            renderPostingYearTables();
+        }
+        function clearPostingRange() {
+            document.getElementById('posting-date-start').value = ''; document.getElementById('posting-date-end').value = '';
+            postingRangeAnchor = null; renderPostingYearTables();
+        }
+        function filterByPostingRange(data) {
+            const { s, e } = getPostingRange();
+            const sum = document.getElementById('posting-range-summary');
+            const mode = getPostingMode();
+            postingPivotStore._range = { s, e, mode };
+            if (!s && !e) { if (sum) sum.textContent = 'แสดงข้อมูลทุกช่วงวันที่'; return data; }
+            if (s && e && s > e) {
+                if (sum) sum.innerHTML = '<span class="text-red-600 font-semibold">วันที่เริ่มต้นต้องไม่เกินวันที่สิ้นสุด</span>';
+                return [];
+            }
+            const rangeTxt = `${s ? isoToDisplay(s) : 'ตั้งแต่ต้น'} ถึง ${e ? isoToDisplay(e) : 'ล่าสุด'}`;
+            if (sum) sum.innerHTML = mode === 'exclude'
+                ? `<span class="text-rose-600 font-semibold">ตัดข้อมูลช่วง ${rangeTxt} ออก</span> (แสดงเฉพาะข้อมูลนอกช่วงนี้)`
+                : `<span class="text-indigo-600 font-semibold">แสดงเฉพาะข้อมูลช่วง ${rangeTxt}</span>`;
+            const inRange = (i) => i.postingDate && (!s || i.postingDate >= s) && (!e || i.postingDate <= e);
+            return data.filter(i => mode === 'exclude' ? !inRange(i) : inRange(i));
+        }
+
+        function renderPostingYearTables() {
+            const rangedData = filterByPostingRange(currentData);
+            const privLabel = (c) => PRIVILEGE_NAMES[c] ? `${c} : ${PRIVILEGE_NAMES[c]}` : c;
+            // สิทธิที่เป็น (blank) / ว่าง / "-" ให้รวมเป็น N/A : ผู้ป่วยที่ไม่ทราบสิทธิ (เฉพาะตารางสิทธิ)
+            const isBlankPriv = (v) => { const t = String(v == null ? '' : v).trim().toLowerCase(); return t === '' || t === '-' || t === '(blank)' || t === 'blank' || t === 'ไม่ระบุ'; };
+            const privData = rangedData.map(i => isBlankPriv(i.privilege) ? { ...i, privilege: 'N/A' } : i);
+            renderPostingPivot('privilege', 'table-head-posting-privilege', 'table-body-posting-privilege', privData, 'privilege', 'สิทธิ (Privilege)', privLabel);
+            renderPostingPivot('status', 'table-head-posting-status', 'table-body-posting-status', rangedData, 'statusName', 'Code สถานะ (Status Name)', null);
+        }
+
+        // ส่งออกตารางที่แสดงอยู่ (ตามตัวกรองปัจจุบัน) เป็นไฟล์ Excel
+        // หัวตาราง 2 แถว: A1:A2 = ชื่อแถว, แต่ละปี = เซลล์รวม 2 ช่อง (แถว 1) แล้ว จำนวนรายการ | ยอดเงิน (แถว 2)
+        function exportPostingPivot(storeKey) {
+            const st = postingPivotStore[storeKey];
+            if (!st || !st.pivot || st.pivot.years.length === 0) { showNotification('ยังไม่มีข้อมูลสำหรับส่งออก', 'warning'); return; }
+            if (typeof XLSX === 'undefined') { showNotification('โหลดไลบรารี Excel ไม่สำเร็จ (ตรวจสอบอินเทอร์เน็ต) แล้วลองใหม่อีกครั้ง', 'error'); return; }
+            const p = st.pivot;
+            const rd = (v) => Math.round(v * 100) / 100; // ปัดทศนิยม 2 ตำแหน่ง ตัดเศษจากการบวกเลขทศนิยม
+            const groups = [...p.years, 'รวมทั้งหมด'];
+            const head1 = [st.rowLabel], head2 = [''];
+            const merges = [{ s: { r: 0, c: 0 }, e: { r: 1, c: 0 } }]; // A1:A2
+            groups.forEach((g, i) => {
+                const c = 1 + i * 2;
+                head1.push(g, ''); head2.push('จำนวนรายการ', 'ยอดเงิน (บาท)');
+                merges.push({ s: { r: 0, c }, e: { r: 0, c: c + 1 } });  // B1:C1, D1:E1, ...
+            });
+            const aoa = [head1, head2];
+            p.rows.forEach(([name, r]) => {
+                const row = [st.labelFn ? st.labelFn(name) : name];
+                p.years.forEach(y => { row.push(r.cntByYear[y] || 0, rd(r.byYear[y] || 0)); });
+                row.push(r.cntTotal, rd(r.total));
+                aoa.push(row);
+            });
+            const tot = ['รวมทั้งสิ้น'];
+            p.years.forEach(y => { tot.push(p.colCounts[y] || 0, rd(p.colTotals[y] || 0)); });
+            tot.push(p.grandCnt, rd(p.grand));
+            aoa.push(tot);
+
+            const ws = XLSX.utils.aoa_to_sheet(aoa);
+            ws['!merges'] = merges;
+            for (let r = 2; r < aoa.length; r++) {
+                for (let c = 1; c < head1.length; c++) {
+                    const cell = ws[XLSX.utils.encode_cell({ r, c })];
+                    if (cell) cell.z = (c % 2 === 1) ? '#,##0' : '#,##0.00'; // คอลัมน์คี่ = จำนวนรายการ, คู่ = ยอดเงิน
+                }
+            }
+            ws['!cols'] = [{ wch: 48 }, ...head1.slice(1).map((h, i) => ({ wch: i % 2 === 0 ? 16 : 20 }))];
+            ws['!freeze'] = { xSplit: 1, ySplit: 2 };
+            const wb = XLSX.utils.book_new();
+            XLSX.utils.book_append_sheet(wb, ws, storeKey === 'privilege' ? 'สิทธิ x ปี' : 'Status x ปี');
+            const d = new Date(); const stamp = `${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, '0')}${String(d.getDate()).padStart(2, '0')}`;
+            const rg = postingPivotStore._range || {};
+            const rangeTxt = (rg.s || rg.e) ? `_${rg.mode === 'exclude' ? 'ตัดช่วง_' : ''}${(rg.s || 'start').replace(/-/g, '')}-${(rg.e || 'latest').replace(/-/g, '')}` : '';
+            XLSX.writeFile(wb, `AR_${storeKey === 'privilege' ? 'สิทธิ' : 'Status'}_ตามปี_PostingDate${rangeTxt}_${stamp}.xlsx`);
         }
 
         function updateKPIs() {
