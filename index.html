@@ -1116,7 +1116,7 @@
             if(!tbody || !thead) return;
             tbody.innerHTML = ''; thead.innerHTML = '';
             
-            thead.innerHTML = `<tr><th class="px-4 py-2 bg-slate-100 border text-left w-1/3">สถานะหลัก</th><th class="px-4 py-2 bg-slate-100 border text-right">2569</th><th class="px-4 py-2 bg-slate-100 border text-right">2568</th><th class="px-4 py-2 bg-slate-100 border text-right">ก่อน 2568</th><th class="px-4 py-2 bg-slate-200 border text-right">รวมทั้งหมด</th></tr>`;
+            thead.innerHTML = `<tr><th class="px-4 py-2 bg-slate-100 border text-left w-1/3">สถานะหลัก</th><th class="px-4 py-2 bg-slate-100 border text-right">2570</th><th class="px-4 py-2 bg-slate-100 border text-right">2569</th><th class="px-4 py-2 bg-slate-100 border text-right">ก่อน 2569</th><th class="px-4 py-2 bg-slate-200 border text-right">รวมทั้งหมด</th></tr>`;
 
             if (currentData.length === 0) {
                 tbody.innerHTML = '<tr><td colspan="5" class="px-4 py-8 border text-center text-gray-400">ยังไม่มีข้อมูลสำหรับแสดงผล</td></tr>';
@@ -1124,8 +1124,8 @@
             }
 
             const categories = { 'A01': { label: 'A01 : รายได้เข้าไม่ครบ', filter: (s) => s.includes('A01') }, 'A35': { label: 'A35 : ค่ารักษาพยาบาลเข้ามาหลังเรียกเก็บ', filter: (s) => s.includes('A35') }, 'Z06': { label: 'Z06 : รายได้ทับซ้อน IPD/OPD', filter: (s) => s.includes('Z06') }, 'Others': { label: 'อื่นๆ', filter: (s) => !s.includes('A01') && !s.includes('A35') && !s.includes('Z06') } };
-            const groupedData = {}; Object.keys(categories).forEach(key => { groupedData[key] = { '2569': 0, '2568': 0, 'Pre': 0, 'Total': 0 }; });
-            const grandTotals = { '2569': 0, '2568': 0, 'Pre': 0, 'Total': 0 };
+            const groupedData = {}; Object.keys(categories).forEach(key => { groupedData[key] = { '2570': 0, '2569': 0, 'Pre': 0, 'Total': 0 }; });
+            const grandTotals = { '2570': 0, '2569': 0, 'Pre': 0, 'Total': 0 };
 
             currentData.forEach(item => {
                 const status = String(item.statusName || ''); 
@@ -1136,22 +1136,22 @@
                     if (catKey !== 'Others' && catDef.filter(status)) { key = catKey; break; } 
                 }
                 
-                if (year === 2569 || year === 2026) { groupedData[key]['2569'] += amt; grandTotals['2569'] += amt; } 
-                else if (year === 2568 || year === 2025) { groupedData[key]['2568'] += amt; grandTotals['2568'] += amt; } 
-                else if ((year > 0 && year < 2568 && year > 2400) || (year < 2025 && year > 0)) { groupedData[key]['Pre'] += amt; grandTotals['Pre'] += amt; }
+                if (year === 2570 || year === 2027) { groupedData[key]['2570'] += amt; grandTotals['2570'] += amt; } 
+                else if (year === 2569 || year === 2026) { groupedData[key]['2569'] += amt; grandTotals['2569'] += amt; } 
+                else if ((year > 0 && year < 2569 && year > 2400) || (year < 2026 && year > 0)) { groupedData[key]['Pre'] += amt; grandTotals['Pre'] += amt; }
                 
-                groupedData[key]['Total'] = groupedData[key]['2569'] + groupedData[key]['2568'] + groupedData[key]['Pre'];
+                groupedData[key]['Total'] = groupedData[key]['2570'] + groupedData[key]['2569'] + groupedData[key]['Pre'];
             });
             
-            grandTotals['Total'] = grandTotals['2569'] + grandTotals['2568'] + grandTotals['Pre'];
+            grandTotals['Total'] = grandTotals['2570'] + grandTotals['2569'] + grandTotals['Pre'];
 
             Object.keys(categories).forEach(key => {
                 const tr = document.createElement('tr');
-                tr.innerHTML = `<td class="px-4 py-2 border font-medium text-sm">${categories[key].label}</td><td class="px-4 py-2 border text-right text-sm">${formatNumber(groupedData[key]['2569'])}</td><td class="px-4 py-2 border text-right text-sm">${formatNumber(groupedData[key]['2568'])}</td><td class="px-4 py-2 border text-right text-sm">${formatNumber(groupedData[key]['Pre'])}</td><td class="px-4 py-2 border text-right bg-blue-50 font-bold text-sm text-blue-900">${formatNumber(groupedData[key]['Total'])}</td>`;
+                tr.innerHTML = `<td class="px-4 py-2 border font-medium text-sm">${categories[key].label}</td><td class="px-4 py-2 border text-right text-sm">${formatNumber(groupedData[key]['2570'])}</td><td class="px-4 py-2 border text-right text-sm">${formatNumber(groupedData[key]['2569'])}</td><td class="px-4 py-2 border text-right text-sm">${formatNumber(groupedData[key]['Pre'])}</td><td class="px-4 py-2 border text-right bg-blue-50 font-bold text-sm text-blue-900">${formatNumber(groupedData[key]['Total'])}</td>`;
                 tbody.appendChild(tr);
             });
             const trTotal = document.createElement('tr'); trTotal.className = 'row-total';
-            trTotal.innerHTML = `<td class="px-4 py-2 border text-center">รวมทั้งสิ้น</td><td class="px-4 py-2 border text-right">${formatNumber(grandTotals['2569'])}</td><td class="px-4 py-2 border text-right">${formatNumber(grandTotals['2568'])}</td><td class="px-4 py-2 border text-right">${formatNumber(grandTotals['Pre'])}</td><td class="px-4 py-2 border text-right bg-blue-100 text-blue-900">${formatNumber(grandTotals['Total'])}</td>`;
+            trTotal.innerHTML = `<td class="px-4 py-2 border text-center">รวมทั้งสิ้น</td><td class="px-4 py-2 border text-right">${formatNumber(grandTotals['2570'])}</td><td class="px-4 py-2 border text-right">${formatNumber(grandTotals['2569'])}</td><td class="px-4 py-2 border text-right">${formatNumber(grandTotals['Pre'])}</td><td class="px-4 py-2 border text-right bg-blue-100 text-blue-900">${formatNumber(grandTotals['Total'])}</td>`;
             tbody.appendChild(trTotal);
         }
 
