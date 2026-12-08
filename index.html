@@ -713,7 +713,7 @@
 
         function renderTableA23(dataA, dataB) {
             const thead = document.getElementById('table-a23-head'), tbody = document.getElementById('table-a23-body');
-            thead.innerHTML = `<tr><th rowspan="2" class="w-48 bg-slate-100 border">สิทธิ (Privilege)</th><th rowspan="2" class="w-24 bg-slate-100 border">ประเภท</th><th colspan="4" class="bg-blue-100 text-blue-800 border border-blue-200">เดือนก่อน</th><th colspan="4" class="bg-orange-100 text-orange-800 border border-orange-200">ปัจจุบัน</th><th rowspan="2" class="w-32 bg-slate-100 border">การเปลี่ยนแปลง</th></tr><tr><th class="text-xs text-blue-700 bg-blue-50 border border-blue-200">2569</th><th class="text-xs text-blue-700 bg-blue-50 border border-blue-200">2568</th><th class="text-xs text-blue-700 bg-blue-50 border border-blue-200">ก่อน 2568</th><th class="text-xs text-blue-900 bg-blue-200 border border-blue-300 font-bold">รวม</th><th class="text-xs text-orange-700 bg-orange-50 border border-orange-200">2569</th><th class="text-xs text-orange-700 bg-orange-50 border border-orange-200">2568</th><th class="text-xs text-orange-700 bg-orange-50 border border-orange-200">ก่อน 2568</th><th class="text-xs text-orange-900 bg-orange-200 border border-orange-300 font-bold">รวม</th></tr>`;
+            thead.innerHTML = `<tr><th rowspan="2" class="w-48 bg-slate-100 border">สิทธิ (Privilege)</th><th rowspan="2" class="w-24 bg-slate-100 border">ประเภท</th><th colspan="4" class="bg-blue-100 text-blue-800 border border-blue-200">เดือนก่อน</th><th colspan="4" class="bg-orange-100 text-orange-800 border border-orange-200">ปัจจุบัน</th><th rowspan="2" class="w-32 bg-slate-100 border">การเปลี่ยนแปลง</th></tr><tr><th class="text-xs text-blue-700 bg-blue-50 border border-blue-200">2570</th><th class="text-xs text-blue-700 bg-blue-50 border border-blue-200">2569</th><th class="text-xs text-blue-700 bg-blue-50 border border-blue-200">ก่อน 2569</th><th class="text-xs text-blue-900 bg-blue-200 border border-blue-300 font-bold">รวม</th><th class="text-xs text-orange-700 bg-orange-50 border border-orange-200">2570</th><th class="text-xs text-orange-700 bg-orange-50 border border-orange-200">2569</th><th class="text-xs text-orange-700 bg-orange-50 border border-orange-200">ก่อน 2569</th><th class="text-xs text-orange-900 bg-orange-200 border border-orange-300 font-bold">รวม</th></tr>`;
             tbody.innerHTML = '';
 
             const rowDefs = [
@@ -735,7 +735,7 @@
                     tr.innerHTML += `<td class="text-center font-medium border text-xs text-gray-500">${type}</td>`;
 
                     const sum = (ds, yc) => ds.filter(d => rowDef.filter(d.privilege) && d.patientType.toUpperCase()===type && yc(parseInt(d.fiscalYear)||0)).reduce((s,i)=>s+i.amount,0);
-                    const y26 = y => y===2569||y===2026; const y25 = y => y===2568||y===2025; const yPre = y => (y>0) && ((y>2400 && y<2568) || (y<2400 && y<2025));
+                    const y26 = y => y===2570||y===2027; const y25 = y => y===2569||y===2026; const yPre = y => (y>0) && ((y>2400 && y<2569) || (y<2400 && y<2026));
 
                     const vA26 = sum(dataA, y26); const vA25 = sum(dataA, y25); const vAPre = sum(dataA, yPre); const tA = vA26+vA25+vAPre;
                     const vB26 = sum(dataB, y26); const vB25 = sum(dataB, y25); const vBPre = sum(dataB, yPre); const tB = vB26+vB25+vBPre;
