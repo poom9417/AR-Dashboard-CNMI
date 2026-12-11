@@ -249,7 +249,7 @@
                 <div class="mb-4 flex flex-col md:flex-row md:items-start md:justify-between gap-3">
                     <div>
                         <h3 class="text-lg font-semibold text-slate-700">ยอดลูกหนี้แยกตามสิทธิ และปีที่บันทึกบัญชี (Posting Date)</h3>
-                        <p class="text-xs text-gray-500 mt-1">แต่ละปี (พ.ศ. จาก Posting Date) แสดง 2 คอลัมน์ติดกัน คือจำนวนรายการ แล้วตามด้วยยอดเงิน ตอบสนองต่อตัวกรองด้านบน</p>
+                        <p class="text-xs text-gray-500 mt-1">แต่ละปี (พ.ศ. แบบปีงบประมาณจาก Posting Date: เดือน ต.ค.–ธ.ค. นับเป็นปีถัดไป) แสดง 2 คอลัมน์ติดกัน คือจำนวนรายการ แล้วตามด้วยยอดเงิน ตอบสนองต่อตัวกรองด้านบน</p>
                     </div>
                     <button onclick="exportPostingPivot('privilege')" class="shrink-0 bg-green-600 hover:bg-green-700 text-white px-4 py-2 rounded-lg text-sm font-semibold transition-colors flex items-center shadow-sm"><i class="fa-solid fa-file-excel mr-2"></i> ดาวน์โหลด Excel</button>
                 </div>
@@ -266,7 +266,7 @@
                 <div class="mb-4 flex flex-col md:flex-row md:items-start md:justify-between gap-3">
                     <div>
                         <h3 class="text-lg font-semibold text-slate-700">ยอดลูกหนี้แยกตาม Code สถานะ/Error และปีที่บันทึกบัญชี (Posting Date)</h3>
-                        <p class="text-xs text-gray-500 mt-1">แต่ละ Status Name (เช่น A01, Z03, ERR) แสดงรายแถว แต่ละปี (พ.ศ. จาก Posting Date) มี 2 คอลัมน์ติดกัน คือจำนวนรายการ แล้วตามด้วยยอดเงิน ตอบสนองต่อตัวกรองด้านบน</p>
+                        <p class="text-xs text-gray-500 mt-1">แต่ละ Status Name (เช่น A01, Z03, ERR) แสดงรายแถว แต่ละปี (พ.ศ. แบบปีงบประมาณจาก Posting Date: เดือน ต.ค.–ธ.ค. นับเป็นปีถัดไป) มี 2 คอลัมน์ติดกัน คือจำนวนรายการ แล้วตามด้วยยอดเงิน ตอบสนองต่อตัวกรองด้านบน</p>
                     </div>
                     <button onclick="exportPostingPivot('status')" class="shrink-0 bg-green-600 hover:bg-green-700 text-white px-4 py-2 rounded-lg text-sm font-semibold transition-colors flex items-center shadow-sm"><i class="fa-solid fa-file-excel mr-2"></i> ดาวน์โหลด Excel</button>
                 </div>
@@ -793,12 +793,23 @@
         }
 
         function processCSVData(rawData) {
+            // ปีที่บันทึกบัญชี (พ.ศ.) แบบปีงบประมาณ: ดูจากเดือนของ Posting Date
+            //   เดือน ต.ค. / พ.ย. / ธ.ค.  -> ปีของข้อมูล + 1  (เช่น 15.11.2026 -> 2570)
+            //   เดือนอื่น ๆ              -> ใช้ปีเดิม       (เช่น 15.05.2026 -> 2569)
             const parsePostingYear = (v) => {
                 if (!v || v === '-') return '-';
-                const m = String(v).match(/(19|20)\d{2}/);
-                if (!m) return '-';
-                const num = parseInt(m[0], 10);
-                return (num > 1900 && num < 2400) ? String(num + 543) : String(num);
+                const str = String(v).trim();
+                let y, m, mt;
+                if ((mt = str.match(/^(\d{1,2})[./-](\d{1,2})[./-](\d{4})/))) { m = parseInt(mt[2], 10); y = parseInt(mt[3], 10); }       // DD.MM.YYYY
+                else if ((mt = str.match(/^(\d{4})[./-](\d{1,2})[./-](\d{1,2})/))) { y = parseInt(mt[1], 10); m = parseInt(mt[2], 10); } // YYYY-MM-DD
+                if (y === undefined || !(m >= 1 && m <= 12)) {
+                    // อ่านรูปแบบวันที่ไม่ได้ -> ถอยกลับไปใช้ปีที่พบในข้อความ (ไม่ปรับปีงบ เพราะไม่รู้เดือน)
+                    const fm = str.match(/(19|20)\d{2}/);
+                    if (!fm) return '-';
+                    y = parseInt(fm[0], 10); m = 0;
+                }
+                const be = (y > 1900 && y < 2400) ? y + 543 : y; // รองรับกรณีข้อมูลเป็น พ.ศ. อยู่แล้ว
+                return String(m >= 10 ? be + 1 : be);
             };
             const parsePostingDate = (v) => {
                 if (!v || v === '-') return '';
